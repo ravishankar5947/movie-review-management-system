@@ -21,7 +21,6 @@ import * as bcrypt from "bcrypt";
 import { LoginRequestDto } from "./dto/login-request.dto";
 @Injectable()
 export class AuthService {
-  cons;
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
@@ -114,6 +113,11 @@ export class AuthService {
     if (user.status === "suspended")
       throw new UnauthorizedException(ResponseMessages.ACCOUNT_SUSPENDED);
 
+    if (!user.password) {
+      throw new UnauthorizedException(
+        "This account was created via social login. Please sign in with Google.",
+      );
+    }
     const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch)
