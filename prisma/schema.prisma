@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+}
+ 
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+ 
+model User {
+
+  id              Int                 @id @default(autoincrement())
+  username        String              @unique
+  email           String              @unique
+  password        String?
+  role            Role                @default(user)
+  status          Status              @default(active)
+  created_at      DateTime            @default(now())
+  updated_at      DateTime            @updatedAt
+  logins          UserLogin[]
+  movies          Movie[]             @relation("UserMovies")
+  reviews         Review[]
+  watchlist       Watchlist[]
+  recommendations Recommendation[]
+  activityLogs    UserActivityLog[]
+  reviewLikes     ReviewLike[]
+  @@map("users") 
+
+}
+ 
+ 
+model UserLogin {
+
+  id              Int           @id @default(autoincrement())
+  userId          Int
+  token           String        @unique @db.VarChar(512)
+  status          LoginStatus   @default(active)
+  createdAt       DateTime      @default(now())
+  expirationDate  DateTime?
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+ 
+model Movie {
+
+  id              Int                 @id @default(autoincrement())
+  title           String
+  description     String
+  genre           String
+  language        String
+  director        String
+  cast            String
+  release_year    Int
+  poster_url      String?
+  rating          Float               @default(0.0)
+  approved        Boolean             @default(false)
+  status          String              @default("active") 
+  created_by      Int
+  created_at      DateTime            @default(now())
+  updated_at      DateTime            @updatedAt
+  creator         User                @relation("UserMovies", fields: [created_by], references: [id])
+  reviews         Review[]
+  versions        Version[]
+  watchlists      Watchlist[]
+  recommendedIn   Recommendation[]    @relation("MovieRecommendations")
+}
+ 
+model Review {
+  id              Int       @id @default(autoincrement())
+  movie_id        Int
+  user_id         Int
+  rating          Float     @default(0.0)
+  comment         String
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+  movie           Movie     @relation(fields: [movie_id], references: [id])
+  user            User      @relation(fields: [user_id], references: [id])
+
+  reviewLikes     ReviewLike[]
+}
+ 
+model Version {
+  id              Int       @id @default(autoincrement())
+  movieId         Int
+  changes         Json
+  updatedAt       DateTime  @default(now())
+  movie           Movie     @relation(fields: [movieId], references: [id])
+}
+ 
+enum Role {
+  admin
+  user
+}
+ 
+enum Status {
+  active
+  suspended
+}
+ 
+enum LoginStatus {
+  active
+  suspended
+}
+ 
+
+model Watchlist {
+  id              Int       @id @default(autoincrement())
+  user_id         Int
+  movie_id        Int
+  created_at      DateTime  @default(now())
+  status          WatchStatus @default(TO_WATCH)
+  user            User      @relation(fields: [user_id], references: [id])
+  movie           Movie     @relation(fields: [movie_id], references: [id])
+  @@unique([user_id, movie_id]) // Prevent duplicates
+}
+ 
+enum WatchStatus {
+  TO_WATCH
+  WATCHED
+}
+model Recommendation {
+  id                    Int      @id @default(autoincrement())
+  user_id               Int
+  recommended_movie_id  Int
+  reason                String?
+  created_at            DateTime @default(now())
+  user                  User     @relation(fields: [user_id], references: [id])
+  recommended_movie      Movie   @relation("MovieRecommendations", fields: [recommended_movie_id], references: [id])
+}
+ 
+model UserActivityLog {
+  id              Int       @id @default(autoincrement())
+  user_id         Int
+  action_type     String    @db.VarChar(100)
+  description     String?
+  created_at      DateTime  @default(now())
+  user            User      @relation(fields: [user_id], references: [id])
+}
+ 
+model ReviewLike {
+  id         Int      @id @default(autoincrement())
+  review_id  Int
+  user_id    Int
+  created_at DateTime @default(now())
+  review Review @relation(fields: [review_id], references: [id])
+  user   User   @relation(fields: [user_id], references: [id])
+  @@unique([review_id, user_id])
+  @@map("review_likes")
+}
+
+ 
